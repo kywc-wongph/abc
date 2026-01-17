@@ -1,0 +1,1505 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>教室座位表產生器</title>
+    <style>
+        :root {
+            --color-primary: #2180 8d;
+            --color-primary-hover: #1d7480;
+            --color-primary-active: #1a6873;
+            --color-success: #32b8c6;
+            --color-error: #c0152f;
+            --color-warning: #a84b2f;
+            --color-bg-primary: #fcfcf9;
+            --color-bg-secondary: #ffffff;
+            --color-text: #134252;
+            --color-text-secondary: #62 6c71;
+            --color-border: rgba(94, 82, 64, 0.2);
+            --color-focus-ring: rgba(33, 128, 141, 0.4);
+            --font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            --spacing-xs: 4px;
+            --spacing-sm: 8px;
+            --spacing-md: 12px;
+            --spacing-lg: 16px;
+            --spacing-xl: 24px;
+            --radius: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--color-bg-primary);
+            color: var(--color-text);
+            margin: 0;
+            padding: 0;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--spacing-lg);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: var(--spacing-xl);
+            border-bottom: 2px solid var(--color-primary);
+            padding-bottom: var(--spacing-lg);
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 28px;
+            color: var(--color-primary);
+        }
+
+        h2 {
+            font-size: 18px;
+            margin: var(--spacing-lg) 0 var(--spacing-md) 0;
+            color: var(--color-text);
+            border-left: 4px solid var(--color-primary);
+            padding-left: var(--spacing-md);
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .panel {
+            background: var(--color-bg-secondary);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: var(--spacing-lg);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .control-panel {
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-lg);
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: var(--spacing-sm);
+            font-size: 14px;
+            color: var(--color-text);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="date"],
+        select,
+        textarea {
+            width: 100%;
+            padding: var(--spacing-sm);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius);
+            font-family: var(--font-family);
+            font-size: 14px;
+            background: var(--color-bg-primary);
+            color: var(--color-text);
+            transition: border-color 0.2s;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px var(--color-focus-ring);
+        }
+
+        textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+
+        button {
+            background: var(--color-primary);
+            color: #134252;
+            border: 2px solid var(--color-primary);
+            padding: var(--spacing-sm) var(--spacing-lg);
+            border-radius: var(--radius);
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 14px;
+            text-shadow: 0 1px 2px rgba(255, 255, 255, 0.3);
+        }
+
+        button:hover {
+            background: var(--color-primary-hover);
+            border-color: var(--color-primary-active);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(33, 128, 141, 0.3);
+        }
+
+        button:active {
+            background: var(--color-primary-active);
+        }
+
+        button:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px var(--color-focus-ring);
+        }
+
+        button.secondary {
+            background: transparent;
+            color: #134252;
+            border: 1px solid var(--color-primary);
+        }
+
+        button.secondary:hover {
+            background: rgba(33, 128, 141, 0.1);
+        }
+
+        button.danger {
+            background: var(--color-error);
+            color: #134252;
+        }
+
+        button.danger:hover {
+            background: #a01228;
+        }
+
+        button.small {
+            padding: 4px 8px;
+            font-size: 12px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-lg);
+            flex-wrap: wrap;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin-bottom: var(--spacing-lg);
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--color-text-secondary);
+            border: none;
+            padding: var(--spacing-sm) var(--spacing-md);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: var(--spacing-sm);
+            text-align: left;
+            border-bottom: 1px solid var(--color-border);
+        }
+
+        th {
+            background: rgba(33, 128, 141, 0.05);
+            font-weight: 600;
+            color: var(--color-text);
+        }
+
+        tr:hover {
+            background: rgba(33, 128, 141, 0.03);
+        }
+
+        .classroom-grid {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 500px;
+            background: var(--color-bg-secondary);
+            border: 2px solid var(--color-border);
+            border-radius: var(--radius);
+            padding: var(--spacing-lg);
+        }
+
+        .grid-container {
+            display: inline-block;
+            border: 3px solid var(--color-text);
+            padding: var(--spacing-lg);
+            background: white;
+            position: relative;
+        }
+
+        .podium {
+            font-weight: bold;
+            text-align: center;
+            color: var(--color-text-secondary);
+            font-size: 12px;
+            margin-bottom: var(--spacing-md);
+        }
+
+        .grid-row {
+            display: flex;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-md);
+            justify-content: center;
+        }
+
+        .seat {
+            width: 60px;
+            height: 60px;
+            border: 2px solid var(--color-border);
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            user-select: none;
+            font-weight: 500;
+            font-size: 11px;
+            transition: all 0.2s;
+            background: white;
+            overflow: hidden;
+            draggable: true;
+        }
+
+        .seat.drag-over {
+            background: rgba(33, 128, 141, 0.2);
+            border-color: var(--color-primary);
+            transform: scale(1.05);
+        }
+
+        .seat.dragging {
+            opacity: 0.5;
+        }
+
+        .seat.student {
+            background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
+            border-color: var(--color-primary);
+            box-shadow: 0 2px 4px rgba(33, 128, 141, 0.2);
+        }
+
+        .seat.student:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(33, 128, 141, 0.3);
+        }
+
+        .seat.empty {
+            border-style: dashed;
+            border-color: var(--color-border);
+            background: rgba(94, 82, 64, 0.03);
+        }
+
+        .seat.conflict {
+            background: rgba(192, 21, 47, 0.15);
+            border-color: var(--color-error);
+        }
+
+        .seat.fixed {
+            background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%);
+        }
+
+        .seat-number {
+            font-size: 10px;
+            color: var(--color-text-secondary);
+        }
+
+        .seat-name {
+            font-size: 11px;
+            color: var(--color-text);
+            margin-top: 2px;
+        }
+
+        .rule-item {
+            background: rgba(33, 128, 141, 0.05);
+            padding: var(--spacing-md);
+            border-radius: var(--radius);
+            margin-bottom: var(--spacing-md);
+            border-left: 3px solid var(--color-primary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .rule-text {
+            font-size: 13px;
+            flex: 1;
+        }
+
+        .snapshot-item {
+            background: rgba(33, 128, 141, 0.05);
+            padding: var(--spacing-md);
+            border-radius: var(--radius);
+            margin-bottom: var(--spacing-md);
+            border-left: 3px solid var(--color-success);
+            font-size: 13px;
+        }
+
+        .info-box {
+            background: rgba(50, 184, 198, 0.1);
+            border: 1px solid var(--color-success);
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            font-size: 13px;
+            color: var(--color-text);
+        }
+
+        .error-box {
+            background: rgba(192, 21, 47, 0.1);
+            border: 1px solid var(--color-error);
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            font-size: 13px;
+            color: var(--color-error);
+        }
+
+        .success-box {
+            background: rgba(50, 184, 198, 0.1);
+            border: 1px solid var(--color-success);
+            border-radius: var(--radius);
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+            font-size: 13px;
+            color: var(--color-text);
+        }
+
+        .flex-row {
+            display: flex;
+            gap: var(--spacing-sm);
+            align-items: center;
+        }
+
+        .flex-1 {
+            flex: 1;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        input[type="checkbox"],
+        input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.success {
+            background: rgba(50, 184, 198, 0.2);
+            color: var(--color-success);
+        }
+
+        .status-badge.error {
+            background: rgba(192, 21, 47, 0.2);
+            color: var(--color-error);
+        }
+
+        .status-badge.warning {
+            background: rgba(168, 75, 47, 0.2);
+            color: var(--color-warning);
+        }
+
+        @media (max-width: 1024px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .control-panel {
+                max-height: auto;
+            }
+        }
+
+        @media print {
+            body {
+                background: white;
+            }
+
+            .panel, .control-panel {
+                box-shadow: none;
+                border: 1px solid #ccc;
+            }
+
+            button, .tab-buttons {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 教室座位表產生器</h1>
+            <p style="margin: var(--spacing-md) 0 0 0; color: var(--color-text-secondary);">為香港教師設計的座位安排管理工具</p>
+        </header>
+
+        <div class="layout">
+            <!-- 左側控制面板 -->
+            <aside class="panel control-panel">
+                <div class="tab-buttons">
+                    <button class="tab-btn active" data-tab="students">學生</button>
+                    <button class="tab-btn" data-tab="classroom">教室</button>
+                    <button class="tab-btn" data-tab="rules">規則</button>
+                    <button class="tab-btn" data-tab="snapshots">快照</button>
+                </div>
+
+                <!-- 學生標籤 -->
+                <div id="students" class="tab-content active">
+                    <h2>學生名單</h2>
+                    
+                    <div class="form-group">
+                        <label>班級名稱</label>
+                        <input type="text" id="className" placeholder="例：3A 班" value="3A 班">
+                    </div>
+
+                    <div class="form-group">
+                        <label>課程日期</label>
+                        <input type="date" id="classDate">
+                    </div>
+
+                    <div class="form-group">
+                        <label>批量輸入學生 (座號,姓名)</label>
+                        <textarea id="studentInput" placeholder="1,陳同學&#10;2,王同學&#10;3,李同學"></textarea>
+                        <button style="margin-top: var(--spacing-sm); width: 100%;" onclick="importStudents()">匯入學生</button>
+                    </div>
+
+                    <h3 style="font-size: 14px; margin-top: var(--spacing-lg);">目前學生</h3>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>座號</th>
+                                    <th>姓名</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentList"></tbody>
+                        </table>
+                    </div>
+
+                    <button style="width: 100%; margin-top: var(--spacing-md);" class="secondary" onclick="clearStudents()">清空名單</button>
+                </div>
+
+                <!-- 教室標籤 -->
+                <div id="classroom" class="tab-content">
+                    <h2>教室配置</h2>
+
+                    <div class="settings-grid">
+                        <div class="form-group">
+                            <label>排數（縱向）</label>
+                            <input type="number" id="rows" min="3" max="10" value="6">
+                        </div>
+                        <div class="form-group">
+                            <label>列數（橫向）</label>
+                            <input type="number" id="cols" min="2" max="6" value="6">
+                        </div>
+                    </div>
+
+                    <div class="checkbox-group">
+                        <label style="margin-bottom: var(--spacing-sm);">空位處理</label>
+                        <div class="checkbox-item">
+                            <input type="radio" id="showEmpty" name="emptyDisplay" value="show" checked>
+                            <label for="showEmpty" style="margin: 0;">顯示空位 (虛線框)</label>
+                        </div>
+                        <div class="checkbox-item">
+                            <input type="radio" id="hideEmpty" name="emptyDisplay" value="hide">
+                            <label for="hideEmpty" style="margin: 0;">隱藏空位</label>
+                        </div>
+                    </div>
+
+                    <h3 style="font-size: 14px; margin: var(--spacing-lg) 0 var(--spacing-md) 0;">視角選擇</h3>
+                    <div class="checkbox-item" style="margin-bottom: var(--spacing-md);">
+                        <input type="radio" id="teacherView" name="perspective" value="teacher" checked>
+                        <label for="teacherView" style="margin: 0;">📍 教師視角 (講桌在下)</label>
+                    </div>
+                    <div class="checkbox-item">
+                        <input type="radio" id="studentView" name="perspective" value="student">
+                        <label for="studentView" style="margin: 0;">👥 學生視角 (講桌在上)</label>
+                    </div>
+
+                    <button style="width: 100%; margin-top: var(--spacing-lg);" onclick="updateClassroom()">更新配置</button>
+                </div>
+
+                <!-- 規則標籤 -->
+                <div id="rules" class="tab-content">
+                    <h2>約束規則</h2>
+
+                    <h3 style="font-size: 13px; margin: var(--spacing-lg) 0 var(--spacing-sm) 0;">相鄰限制</h3>
+                    <div class="form-group">
+                        <select id="adjacentStudent1">
+                            <option value="">選擇學生 A</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="adjacentStudent2">
+                            <option value="">選擇學生 B</option>
+                        </select>
+                    </div>
+                    <button style="width: 100%;" onclick="addAdjacentRule()">新增相鄰限制</button>
+
+                    <h3 style="font-size: 13px; margin: var(--spacing-lg) 0 var(--spacing-sm) 0;">九宮格限制</h3>
+                    <div class="form-group">
+                        <select id="gridStudent1">
+                            <option value="">選擇學生 A</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="gridStudent2">
+                            <option value="">選擇學生 B</option>
+                        </select>
+                    </div>
+                    <button style="width: 100%;" onclick="addGridRule()">新增九宮格限制</button>
+
+                    <h3 style="font-size: 13px; margin: var(--spacing-lg) 0 var(--spacing-sm) 0;">位置限制</h3>
+                    <div class="form-group">
+                        <select id="positionStudent">
+                            <option value="">選擇學生</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="positionType" onchange="updateFixedSeatSelector()">
+                            <option value="front">必須坐前排 (1-2行)</option>
+                            <option value="tall">高大同學 (第5行或側邊)</option>
+                            <option value="fixed">固定座位</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="fixedSeatSelector" style="display: none;">
+                        <label>選擇座位 (行,列)</label>
+                        <input type="text" id="fixedSeatInput" placeholder="例：1,3" value="">
+                        <small style="display: block; margin-top: 4px; color: var(--color-text-secondary);">輸入行號 (1-6) 和列號 (1-6)</small>
+                    </div>
+                    <button style="width: 100%; margin-bottom: var(--spacing-md);" onclick="addPositionRule()">新增位置限制</button>
+
+                    <h3 style="font-size: 13px; margin: var(--spacing-lg) 0 var(--spacing-sm) 0;">相鄰同學對 (一起坐)</h3>
+                    <div class="form-group">
+                        <select id="adjacentPairStudent1">
+                            <option value="">選擇學生 A</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <select id="adjacentPairStudent2">
+                            <option value="">選擇學生 B</option>
+                        </select>
+                    </div>
+                    <button style="width: 100%;" onclick="addAdjacentPair()">新增相鄰對 (必須坐一起)</button>
+
+                    <h3 style="font-size: 13px; margin: var(--spacing-lg) 0 var(--spacing-sm) 0;">翻轉強度</h3>
+                    <div class="checkbox-item" style="margin-bottom: var(--spacing-sm);">
+                        <input type="checkbox" id="flipVertical">
+                        <label for="flipVertical" style="margin: 0;">前後翻轉</label>
+                    </div>
+                    <div class="checkbox-item" style="margin-bottom: var(--spacing-md);">
+                        <input type="checkbox" id="flipHorizontal">
+                        <label for="flipHorizontal" style="margin: 0;">左右翻轉</label>
+                    </div>
+                    <div class="form-group">
+                        <label>翻轉強度</label>
+                        <select id="flipStrength">
+                            <option value="low">低</option>
+                            <option value="medium" selected>中</option>
+                            <option value="high">高</option>
+                        </select>
+                    </div>
+
+                    <div id="rulesList" style="margin-top: var(--spacing-lg); max-height: 150px; overflow-y: auto;"></div>
+                </div>
+
+                <!-- 快照標籤 -->
+                <div id="snapshots" class="tab-content">
+                    <h2>快照管理</h2>
+
+                    <div class="form-group">
+                        <label>快照名稱</label>
+                        <input type="text" id="snapshotName" placeholder="例：星期一" value="">
+                    </div>
+                    <button style="width: 100%; margin-bottom: var(--spacing-lg);" onclick="saveSnapshot()">💾 保存快照</button>
+
+                    <div id="snapshotsList" style="max-height: 300px; overflow-y: auto;"></div>
+                </div>
+            </aside>
+
+            <!-- 右側主顯示面板 -->
+            <main class="panel">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-lg);">
+                    <h2 style="margin: 0;">座位表</h2>
+                    <div>
+                        <button onclick="generateSeating()">🔄 重新產生座位</button>
+                        <button onclick="autoFix()" style="margin-left: var(--spacing-sm);">✓ 自動修正</button>
+                        <button onclick="exportPNG()" style="margin-left: var(--spacing-sm);">📊 匯出 PNG</button>
+                        <button onclick="exportPDF()" style="margin-left: var(--spacing-sm);">📄 匯出 PDF</button>
+                    </div>
+                </div>
+
+                <div id="statusContainer"></div>
+                <div id="classroomGrid" class="classroom-grid">
+                    <div class="info-box" style="text-align: center;">
+                        請在左側面板中輸入學生名單和設定教室配置，然後點擊「重新產生座位」
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // 全局狀態
+        let state = {
+            students: [],
+            seating: [],
+            rules: [],
+            snapshots: [],
+            rows: 6,
+            cols: 5,
+            hideEmpty: false,
+            perspective: 'teacher',
+            className: '3A 班',
+            classDate: new Date().toISOString().split('T')[0]
+        };
+
+        // 初始化日期
+        document.getElementById('classDate').valueAsDate = new Date();
+
+        // 標籤切換
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                e.target.classList.add('active');
+                document.getElementById(e.target.dataset.tab).classList.add('active');
+            });
+        });
+
+        // 視角監聽
+        document.querySelectorAll('input[name="perspective"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                state.perspective = e.target.value;
+                renderSeating();
+            });
+        });
+
+        // 空位顯示監聽
+        document.querySelectorAll('input[name="emptyDisplay"]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                state.hideEmpty = e.target.value === 'hide';
+                renderSeating();
+            });
+        });
+
+        // 匯入學生
+        function importStudents() {
+            const input = document.getElementById('studentInput').value;
+            const lines = input.trim().split('\n');
+            state.students = [];
+            
+            lines.forEach(line => {
+                const parts = line.split(',');
+                if (parts.length === 2) {
+                    state.students.push({
+                        no: parts[0].trim(),
+                        name: parts[1].trim()
+                    });
+                }
+            });
+
+            updateStudentSelectors();
+            updateStudentList();
+            alert(`成功匯入 ${state.students.length} 名學生`);
+        }
+
+        // 更新學生列表顯示
+        function updateStudentList() {
+            const tbody = document.getElementById('studentList');
+            tbody.innerHTML = state.students.map((s, idx) => `
+                <tr>
+                    <td>${s.no}</td>
+                    <td>${s.name}</td>
+                    <td><button class="small danger" onclick="removeStudent(${idx})">刪除</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // 移除學生
+        function removeStudent(idx) {
+            state.students.splice(idx, 1);
+            updateStudentList();
+            updateStudentSelectors();
+        }
+
+        // 清空名單
+        function clearStudents() {
+            if (confirm('確定要清空所有學生嗎？')) {
+                state.students = [];
+                state.seating = [];
+                state.rules = [];
+                updateStudentList();
+                updateStudentSelectors();
+                updateRulesList();
+                renderSeating();
+            }
+        }
+
+        // 更新選擇器
+        function updateStudentSelectors() {
+            const options = state.students.map(s => `<option value="${s.no}">${s.name}</option>`).join('');
+            document.getElementById('adjacentStudent1').innerHTML = '<option value="">選擇學生 A</option>' + options;
+            document.getElementById('adjacentStudent2').innerHTML = '<option value="">選擇學生 B</option>' + options;
+            document.getElementById('gridStudent1').innerHTML = '<option value="">選擇學生 A</option>' + options;
+            document.getElementById('gridStudent2').innerHTML = '<option value="">選擇學生 B</option>' + options;
+            document.getElementById('positionStudent').innerHTML = '<option value="">選擇學生</option>' + options;
+            document.getElementById('adjacentPairStudent1').innerHTML = '<option value="">選擇學生 A</option>' + options;
+            document.getElementById('adjacentPairStudent2').innerHTML = '<option value="">選擇學生 B</option>' + options;
+        }
+
+        // 新增相鄰限制
+        function addAdjacentRule() {
+            const s1 = document.getElementById('adjacentStudent1').value;
+            const s2 = document.getElementById('adjacentStudent2').value;
+            
+            if (!s1 || !s2 || s1 === s2) {
+                alert('請選擇兩位不同的學生');
+                return;
+            }
+
+            state.rules.push({
+                type: 'adjacent',
+                student1: s1,
+                student2: s2
+            });
+
+            document.getElementById('adjacentStudent1').value = '';
+            document.getElementById('adjacentStudent2').value = '';
+            updateRulesList();
+        }
+
+        // 新增九宮格限制
+        function addGridRule() {
+            const s1 = document.getElementById('gridStudent1').value;
+            const s2 = document.getElementById('gridStudent2').value;
+            
+            if (!s1 || !s2 || s1 === s2) {
+                alert('請選擇兩位不同的學生');
+                return;
+            }
+
+            state.rules.push({
+                type: 'grid',
+                student1: s1,
+                student2: s2
+            });
+
+            document.getElementById('gridStudent1').value = '';
+            document.getElementById('gridStudent2').value = '';
+            updateRulesList();
+        }
+
+        // 新增位置限制
+        function addPositionRule() {
+            const student = document.getElementById('positionStudent').value;
+            const posType = document.getElementById('positionType').value;
+            
+            if (!student) {
+                alert('請選擇學生');
+                return;
+            }
+
+            if (posType === 'fixed') {
+                const seatInput = document.getElementById('fixedSeatInput').value;
+                if (!seatInput) {
+                    alert('請輸入座位座標');
+                    return;
+                }
+                const [row, col] = seatInput.split(',').map(x => parseInt(x.trim()));
+                if (isNaN(row) || isNaN(col) || row < 1 || row > state.rows || col < 1 || col > state.cols) {
+                    alert(`請輸入有效的座位座標 (行: 1-${state.rows}, 列: 1-${state.cols})`);
+                    return;
+                }
+                state.rules.push({
+                    type: 'position',
+                    subtype: posType,
+                    student: student,
+                    seatRow: row - 1,
+                    seatCol: col - 1
+                });
+            } else {
+                state.rules.push({
+                    type: 'position',
+                    subtype: posType,
+                    student: student
+                });
+            }
+
+            document.getElementById('positionStudent').value = '';
+            document.getElementById('fixedSeatInput').value = '';
+            updateRulesList();
+        }
+
+        // 更新固定座位選擇器顯示
+        function updateFixedSeatSelector() {
+            const selector = document.getElementById('fixedSeatSelector');
+            const posType = document.getElementById('positionType').value;
+            selector.style.display = posType === 'fixed' ? 'block' : 'none';
+        }
+
+        // 新增相鄰對
+        function addAdjacentPair() {
+            const s1 = document.getElementById('adjacentPairStudent1').value;
+            const s2 = document.getElementById('adjacentPairStudent2').value;
+            
+            if (!s1 || !s2 || s1 === s2) {
+                alert('請選擇兩位不同的學生');
+                return;
+            }
+
+            state.rules.push({
+                type: 'adjacentPair',
+                student1: s1,
+                student2: s2
+            });
+
+            document.getElementById('adjacentPairStudent1').value = '';
+            document.getElementById('adjacentPairStudent2').value = '';
+            updateRulesList();
+        }
+
+        // 更新規則列表
+        function updateRulesList() {
+            const rulesList = document.getElementById('rulesList');
+            rulesList.innerHTML = state.rules.map((r, idx) => {
+                let text = '';
+                if (r.type === 'adjacent') {
+                    const n1 = state.students.find(s => s.no === r.student1)?.name || r.student1;
+                    const n2 = state.students.find(s => s.no === r.student2)?.name || r.student2;
+                    text = `❌ ${n1} 和 ${n2} 不相鄰`;
+                } else if (r.type === 'grid') {
+                    const n1 = state.students.find(s => s.no === r.student1)?.name || r.student1;
+                    const n2 = state.students.find(s => s.no === r.student2)?.name || r.student2;
+                    text = `⚠️ ${n1} 和 ${n2} 九宮格外`;
+                } else if (r.type === 'adjacentPair') {
+                    const n1 = state.students.find(s => s.no === r.student1)?.name || r.student1;
+                    const n2 = state.students.find(s => s.no === r.student2)?.name || r.student2;
+                    text = `🤝 ${n1} 和 ${n2} 必須相鄰`;
+                } else if (r.type === 'position') {
+                    const name = state.students.find(s => s.no === r.student)?.name || r.student;
+                    const subtext = r.subtype === 'front' ? '前排 (1-2行)' : r.subtype === 'tall' ? '高大同學 (側邊/第5行)' : '固定座位';
+                    text = `📍 ${name} - ${subtext}`;
+                }
+                return `
+                    <div class="rule-item">
+                        <span class="rule-text">${text}</span>
+                        <button class="small danger" onclick="removeRule(${idx})">刪除</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // 移除規則
+        function removeRule(idx) {
+            state.rules.splice(idx, 1);
+            updateRulesList();
+        }
+
+        // 更新教室設定
+        function updateClassroom() {
+            state.rows = parseInt(document.getElementById('rows').value);
+            state.cols = parseInt(document.getElementById('cols').value);
+            state.className = document.getElementById('className').value;
+            state.classDate = document.getElementById('classDate').value;
+            renderSeating();
+        }
+
+        // 產生座位表
+        function generateSeating() {
+            if (state.students.length === 0) {
+                alert('請先輸入學生名單');
+                return;
+            }
+
+            state.rows = parseInt(document.getElementById('rows').value);
+            state.cols = parseInt(document.getElementById('cols').value);
+
+            const totalSeats = state.rows * state.cols;
+            if (state.students.length > totalSeats) {
+                alert(`學生數量 (${state.students.length}) 超過座位數 (${totalSeats})`);
+                return;
+            }
+
+            // 優先級座位安排演算法
+            state.seating = initializeSeating();
+            const unassigned = [...state.students];
+            
+            // 優先 1: 安排前排、高大同學、固定座位
+            const priorityPositions = state.rules.filter(r => r.type === 'position');
+            priorityPositions.forEach(rule => {
+                const student = unassigned.find(s => s.no === rule.student);
+                if (student) {
+                    if (rule.subtype === 'front') {
+                        assignToFrontRow(student);
+                    } else if (rule.subtype === 'tall') {
+                        assignToSideLine(student);
+                    } else if (rule.subtype === 'fixed') {
+                        assignToFixedSeat(student, rule);
+                    }
+                    unassigned.splice(unassigned.indexOf(student), 1);
+                }
+            });
+
+            // 優先 2: 安排必須相鄰的對
+            const adjacentPairs = state.rules.filter(r => r.type === 'adjacentPair');
+            adjacentPairs.forEach(pair => {
+                const s1 = unassigned.find(s => s.no === pair.student1);
+                const s2 = unassigned.find(s => s.no === pair.student2);
+                if (s1 && s2) {
+                    assignAdjacentPair(s1, s2);
+                    unassigned.splice(unassigned.indexOf(s1), 1);
+                    unassigned.splice(unassigned.indexOf(s2), 1);
+                }
+            });
+
+            // 優先 3: 安排其餘學生 - 按排填滿（優先填滿每一排）
+            unassigned.forEach(student => {
+                assignRowByRowSeat(student);
+            });
+
+            // 應用翻轉
+            const flipV = document.getElementById('flipVertical').checked;
+            const flipH = document.getElementById('flipHorizontal').checked;
+            if (flipV || flipH) {
+                applyFlip(flipV, flipH);
+            }
+
+            checkConflicts();
+            renderSeating();
+        }
+
+        // 初始化座位陣列
+        function initializeSeating() {
+            const seating = [];
+            for (let r = 0; r < state.rows; r++) {
+                for (let c = 0; c < state.cols; c++) {
+                    seating.push({
+                        row: r,
+                        col: c,
+                        student: null,
+                        assigned: false
+                    });
+                }
+            }
+            return seating;
+        }
+
+        // 分配必須相鄰的對
+        function assignAdjacentPair(s1, s2) {
+            const emptySeat = getRandomEmptySeat();
+            if (!emptySeat) return;
+
+            // 嘗試找到相鄰的兩個座位
+            const adjacent = getAdjacentSeats(emptySeat);
+            if (adjacent.length > 0) {
+                const secondSeat = adjacent[0];
+                emptySeat.student = s1;
+                emptySeat.assigned = true;
+                secondSeat.student = s2;
+                secondSeat.assigned = true;
+            } else {
+                emptySeat.student = s1;
+                emptySeat.assigned = true;
+                const emptySeat2 = getRandomEmptySeat();
+                if (emptySeat2) {
+                    emptySeat2.student = s2;
+                    emptySeat2.assigned = true;
+                }
+            }
+        }
+
+        // 獲得相鄰座位
+        function getAdjacentSeats(seat) {
+            const adjacent = [];
+            const directions = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+            
+            directions.forEach(([dr, dc]) => {
+                const r = seat.row + dr;
+                const c = seat.col + dc;
+                if (r >= 0 && r < state.rows && c >= 0 && c < state.cols) {
+                    const adjacentSeat = state.seating.find(s => s.row === r && s.col === c);
+                    if (adjacentSeat && !adjacentSeat.student) {
+                        adjacent.push(adjacentSeat);
+                    }
+                }
+            });
+            return adjacent;
+        }
+
+        // 分配到前排
+        function assignToFrontRow(student) {
+            const frontRows = [0, 1];
+            const frontSeats = state.seating.filter(s => frontRows.includes(s.row) && !s.student);
+            
+            if (frontSeats.length > 0) {
+                const randomSeat = frontSeats[Math.floor(Math.random() * frontSeats.length)];
+                randomSeat.student = student;
+                randomSeat.assigned = true;
+            } else {
+                assignRandomSeat(student);
+            }
+        }
+
+        // 分配到側邊或第5行
+        function assignToSideLine(student) {
+            const tallSeats = state.seating.filter(s => {
+                const isSide = s.col === 0 || s.col === state.cols - 1;
+                const isRow5 = s.row === 4 && state.rows > 4;
+                return (isSide || isRow5) && !s.student;
+            });
+            
+            if (tallSeats.length > 0) {
+                const randomSeat = tallSeats[Math.floor(Math.random() * tallSeats.length)];
+                randomSeat.student = student;
+                randomSeat.assigned = true;
+            } else {
+                assignRandomSeat(student);
+            }
+        }
+
+        // 分配到固定座位
+        function assignToFixedSeat(student, rule) {
+            if (rule && rule.seatRow !== undefined && rule.seatCol !== undefined) {
+                const seat = state.seating.find(s => s.row === rule.seatRow && s.col === rule.seatCol);
+                if (seat && !seat.student) {
+                    seat.student = student;
+                    seat.assigned = true;
+                    return;
+                }
+            }
+            const emptySeat = getRandomEmptySeat();
+            if (emptySeat) {
+                emptySeat.student = student;
+                emptySeat.assigned = true;
+            }
+        }
+
+        // 按排填滿座位 - 優先填滿完整的排，空位只在最後一排
+        function assignRowByRowSeat(student) {
+            // 從前往後逐排查找
+            for (let r = 0; r < state.rows; r++) {
+                const rowSeats = state.seating.filter(s => s.row === r && !s.student);
+                if (rowSeats.length > 0) {
+                    const randomIdx = Math.floor(Math.random() * rowSeats.length);
+                    rowSeats[randomIdx].student = student;
+                    rowSeats[randomIdx].assigned = true;
+                    return;
+                }
+            }
+        }
+
+        // 隨機分配座位
+        function assignRandomSeat(student) {
+            const emptySeat = getRandomEmptySeat();
+            if (emptySeat) {
+                emptySeat.student = student;
+                emptySeat.assigned = true;
+            }
+        }
+
+        // 取得隨機空座位
+        function getRandomEmptySeat() {
+            const emptySeats = state.seating.filter(s => !s.student);
+            if (emptySeats.length === 0) return null;
+            return emptySeats[Math.floor(Math.random() * emptySeats.length)];
+        }
+
+        // 應用翻轉
+        function applyFlip(flipV, flipH) {
+            const flipStrength = document.getElementById('flipStrength').value;
+            const strength = flipStrength === 'low' ? 0.3 : flipStrength === 'high' ? 0.9 : 0.6;
+            
+            const studentSeats = state.seating.filter(s => s.student);
+            const flippableCount = Math.floor(studentSeats.length * strength);
+            
+            for (let i = 0; i < flippableCount; i++) {
+                const randomIdx1 = Math.floor(Math.random() * studentSeats.length);
+                const randomIdx2 = Math.floor(Math.random() * studentSeats.length);
+                [studentSeats[randomIdx1].student, studentSeats[randomIdx2].student] = 
+                [studentSeats[randomIdx2].student, studentSeats[randomIdx1].student];
+            }
+        }
+
+        // 檢查衝突
+        function checkConflicts() {
+            state.seating.forEach(seat => {
+                seat.conflict = false;
+                seat.warning = '';
+            });
+
+            state.rules.forEach(rule => {
+                // 不能相鄰規則
+                if (rule.type === 'adjacent') {
+                    const seat1 = state.seating.find(s => s.student?.no === rule.student1);
+                    const seat2 = state.seating.find(s => s.student?.no === rule.student2);
+                    
+                    if (seat1 && seat2) {
+                        const dist = Math.abs(seat1.row - seat2.row) + Math.abs(seat1.col - seat2.col);
+                        if (dist === 1) {
+                            seat1.conflict = true;
+                            seat2.conflict = true;
+                            seat1.warning = '不可相鄰';
+                            seat2.warning = '不可相鄰';
+                        }
+                    }
+                }
+
+                // 九宮格限制
+                if (rule.type === 'grid') {
+                    const seat1 = state.seating.find(s => s.student?.no === rule.student1);
+                    const seat2 = state.seating.find(s => s.student?.no === rule.student2);
+                    
+                    if (seat1 && seat2) {
+                        const rowDiff = Math.abs(seat1.row - seat2.row);
+                        const colDiff = Math.abs(seat1.col - seat2.col);
+                        // 九宮格是 3x3 區域，所以距離不超過 2
+                        if (rowDiff <= 1 && colDiff <= 1) {
+                            seat1.conflict = true;
+                            seat2.conflict = true;
+                            seat1.warning = '九宮格衝突';
+                            seat2.warning = '九宮格衝突';
+                        }
+                    }
+                }
+                
+                // 必須相鄰規則
+                if (rule.type === 'adjacentPair') {
+                    const seat1 = state.seating.find(s => s.student?.no === rule.student1);
+                    const seat2 = state.seating.find(s => s.student?.no === rule.student2);
+                    
+                    if (seat1 && seat2) {
+                        const dist = Math.abs(seat1.row - seat2.row) + Math.abs(seat1.col - seat2.col);
+                        if (dist !== 1) {
+                            seat1.conflict = true;
+                            seat2.conflict = true;
+                            seat1.warning = '相鄰對分離';
+                            seat2.warning = '相鄰對分離';
+                        }
+                    }
+                }
+                
+                // 位置限制
+                if (rule.type === 'position') {
+                    const seat = state.seating.find(s => s.student?.no === rule.student);
+                    if (seat) {
+                        if (rule.subtype === 'front' && seat.row > 1) {
+                            seat.conflict = true;
+                            seat.warning = '應在前排';
+                        }
+                        if (rule.subtype === 'tall') {
+                            const isSide = seat.col === 0 || seat.col === state.cols - 1;
+                            const isRow5 = seat.row === 4;
+                            if (!isSide && !isRow5) {
+                                seat.conflict = true;
+                                seat.warning = '應在側邊/第5行';
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 自動修正
+        function autoFix() {
+            checkConflicts();
+            const conflictSeats = state.seating.filter(s => s.conflict && s.student);
+            
+            if (conflictSeats.length === 0) {
+                alert('沒有衝突，座位表正常');
+                return;
+            }
+
+            // 簡單交換
+            for (let i = 0; i < conflictSeats.length; i++) {
+                const conflictSeat = conflictSeats[i];
+                const emptySeats = state.seating.filter(s => !s.student);
+                
+                if (emptySeats.length > 0) {
+                    const randomEmpty = emptySeats[Math.floor(Math.random() * emptySeats.length)];
+                    [conflictSeat.student, randomEmpty.student] = [randomEmpty.student, conflictSeat.student];
+                }
+            }
+
+            checkConflicts();
+            renderSeating();
+            alert('自動修正完成');
+        }
+
+        // 渲染座位表
+        function renderSeating() {
+            const container = document.getElementById('classroomGrid');
+            
+            if (state.seating.length === 0) {
+                container.innerHTML = `
+                    <div class="info-box" style="text-align: center;">
+                        請在左側面板中輸入學生名單和設定教室配置，然後點擊「重新產生座位」
+                    </div>
+                `;
+                return;
+            }
+
+            const rows = [];
+            for (let r = 0; r < state.rows; r++) {
+                const displayRow = state.perspective === 'teacher' ? state.rows - 1 - r : r;
+                rows.push(r);
+            }
+
+            let seatingRows = [];
+            for (let r = 0; r < state.rows; r++) {
+                const displayRow = state.perspective === 'teacher' ? state.rows - 1 - r : r;
+                const rowSeats = state.seating.filter(s => s.row === displayRow);
+                
+                const seatHTML = rowSeats.map(seat => {
+                    if (!seat.student && state.hideEmpty) return '';
+                    
+                    let seatClass = 'seat';
+                    if (seat.student) {
+                        seatClass += ' student';
+                        if (seat.conflict) seatClass += ' conflict';
+                    } else {
+                        seatClass += ' empty';
+                    }
+
+                    return `
+                        <div class="${seatClass}" 
+                             draggable="true"
+                             data-row="${seat.row}" 
+                             data-col="${seat.col}"
+                             ondragstart="handleDragStart(event)"
+                             ondragover="handleDragOver(event)"
+                             ondragleave="handleDragLeave(event)"
+                             ondrop="handleDrop(event)"
+                             title="${seat.student ? seat.student.name : '空位'}">
+                            ${seat.student ? `<span class="seat-number">${seat.student.no}</span><span class="seat-name">${seat.student.name}</span>` : ''}
+                        </div>
+                    `;
+                }).join('');
+
+                if (seatHTML) {
+                    seatingRows.push(`<div class="grid-row">${seatHTML}</div>`);
+                }
+            }
+
+            const conflictCount = state.seating.filter(s => s.conflict).length;
+            const statusHTML = conflictCount > 0 ? 
+                `<div class="error-box">⚠️ 檢測到 ${conflictCount} 個座位違反限制規則</div>` :
+                '<div class="success-box">✓ 所有座位都滿足限制規則</div>';
+
+            const perspectiveLabel = state.perspective === 'teacher' ? '📍 教師視角（講桌在下）' : '👥 學生視角（講桌在上）';
+            const podiumPos = state.perspective === 'teacher' ? 'bottom' : 'top';
+
+            container.innerHTML = `
+                <div class="grid-container">
+                    ${podiumPos === 'bottom' ? '' : `<div class="podium">🎤 講桌</div>`}
+                    ${seatingRows.join('')}
+                    ${podiumPos === 'top' ? '' : `<div class="podium">🎤 講桌</div>`}
+                </div>
+            `;
+
+            document.getElementById('statusContainer').innerHTML = statusHTML;
+        }
+
+        // 保存快照
+        function saveSnapshot() {
+            const name = document.getElementById('snapshotName').value || `快照 ${state.snapshots.length + 1}`;
+            
+            state.snapshots.push({
+                id: Date.now(),
+                name: name,
+                timestamp: new Date().toLocaleString('zh-HK'),
+                seating: JSON.parse(JSON.stringify(state.seating)),
+                students: JSON.parse(JSON.stringify(state.students)),
+                perspective: state.perspective,
+                className: state.className
+            });
+
+            document.getElementById('snapshotName').value = '';
+            updateSnapshotsList();
+            alert(`快照「${name}」已保存`);
+        }
+
+        // 更新快照列表
+        function updateSnapshotsList() {
+            const list = document.getElementById('snapshotsList');
+            list.innerHTML = state.snapshots.map((snap, idx) => `
+                <div class="snapshot-item">
+                    <strong>${snap.name}</strong>
+                    <div style="font-size: 12px; color: var(--color-text-secondary); margin: 4px 0;">
+                        ${snap.timestamp}
+                    </div>
+                    <div style="display: flex; gap: 4px; margin-top: 8px;">
+                        <button class="small" onclick="loadSnapshot(${idx})">載入</button>
+                        <button class="small secondary" onclick="downloadSnapshot(${idx})">下載</button>
+                        <button class="small danger" onclick="deleteSnapshot(${idx})">刪除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 載入快照
+        function loadSnapshot(idx) {
+            const snap = state.snapshots[idx];
+            state.seating = JSON.parse(JSON.stringify(snap.seating));
+            state.students = JSON.parse(JSON.stringify(snap.students));
+            state.perspective = snap.perspective;
+            
+            document.querySelectorAll('input[name="perspective"]').forEach(r => {
+                r.checked = r.value === snap.perspective;
+            });
+
+            updateStudentList();
+            updateStudentSelectors();
+            renderSeating();
+            alert(`已載入快照「${snap.name}」`);
+        }
+
+        // 刪除快照
+        function deleteSnapshot(idx) {
+            if (confirm('確定要刪除此快照嗎？')) {
+                state.snapshots.splice(idx, 1);
+                updateSnapshotsList();
+            }
+        }
+
+        // 下載快照
+        function downloadSnapshot(idx) {
+            const snap = state.snapshots[idx];
+            const data = JSON.stringify(snap, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${snap.name}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // 匯出 PNG
+        function exportPNG() {
+            alert('PNG 匯出功能需要額外庫支持。目前建議使用截圖工具');
+        }
+
+        // 匯出 PDF
+        function exportPDF() {
+            alert('PDF 匯出功能需要額外庫支持。目前建議使用瀏覽器的列印功能 (Ctrl+P)');
+        }
+
+        // 拖拉放下功能
+        let draggedSeat = null;
+
+        function handleDragStart(event) {
+            draggedSeat = event.currentTarget;
+            draggedSeat.classList.add('dragging');
+            event.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            const seat = event.currentTarget;
+            if (seat && seat !== draggedSeat) {
+                seat.classList.add('drag-over');
+            }
+        }
+
+        function handleDragLeave(event) {
+            if (event.currentTarget === event.target) {
+                event.currentTarget.classList.remove('drag-over');
+            }
+        }
+
+        function handleDrop(event) {
+            event.preventDefault();
+            event.stopPropagation();
+
+            const targetSeat = event.currentTarget;
+            if (!targetSeat || !draggedSeat || targetSeat === draggedSeat) {
+                if (draggedSeat) draggedSeat.classList.remove('dragging');
+                targetSeat.classList.remove('drag-over');
+                return;
+            }
+
+            const fromRow = parseInt(draggedSeat.dataset.row);
+            const fromCol = parseInt(draggedSeat.dataset.col);
+            const toRow = parseInt(targetSeat.dataset.row);
+            const toCol = parseInt(targetSeat.dataset.col);
+
+            const fromSeat = state.seating.find(s => s.row === fromRow && s.col === fromCol);
+            const toSeatObj = state.seating.find(s => s.row === toRow && s.col === toCol);
+
+            if (fromSeat && toSeatObj) {
+                [fromSeat.student, toSeatObj.student] = [toSeatObj.student, fromSeat.student];
+                checkConflicts();
+                renderSeating();
+            }
+
+            draggedSeat.classList.remove('dragging');
+            targetSeat.classList.remove('drag-over');
+            draggedSeat = null;
+        }
+
+        // 初始化
+        updateStudentSelectors();
+    </script>
+</body>
+</html>
